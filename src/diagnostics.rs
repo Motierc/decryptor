@@ -31,7 +31,6 @@ pub fn find_n_grams(input: &str, n: usize) -> HashMap<String, f64> {
 // THIS FUNCTION PROVIDE N AS THE SECOND RETURN VALUE
 pub fn n_gram_fitness(given: &str, expected: &HashMap<String, f64>, n: usize) -> (f64, usize) {
     let mut start_window = 0;
-    let given = given.split_whitespace().collect::<String>();
     let mut fitness = 0.0;
 
     while start_window + n <= given.len() {

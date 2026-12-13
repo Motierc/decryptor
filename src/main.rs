@@ -1,20 +1,13 @@
 mod data_prep;
 mod diagnostics;
-mod encryption;
 mod monoalphabetic;
+mod periodic;
 mod utils;
 
 use std::collections::HashMap;
 use std::fs::DirEntry;
 use std::path::PathBuf;
-use std::vec;
-use std::{fs::read_dir, fs::read_to_string, println};
-
-fn solution_handler(decrypt: &String, cost: f32, tool: &str) {
-    println!("Possible solution found using: {}!", tool);
-    println!("Cost of solution: {}", cost);
-    println!("Decrypted text: \n{}\n", decrypt);
-}
+use std::{fs::read_dir, println};
 
 fn main() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
@@ -22,10 +15,12 @@ fn main() {
     let crypt_dir = root.join("crypts").join("current");
     let decrypt_dir = root.join("decrypts").join("current");
 
-    let tetragram_threshhold: f64 = -5.0;
-
-    let ioc_threshhold: f64 = 0.7;
+    let tetragram_threshhhold = -5.0;
+    let ioc_threshhold = 0.7;
     let n_grams = [4];
+    let depth_limit_hill_climb = 12_500;
+    let attempts_hill_climb = 5;
+    let epsilon_hill_climb = 0.005;
 
     let crypt_paths: Vec<DirEntry> = read_dir(&crypt_dir)
         .expect("Could not access crypt path")
@@ -77,73 +72,64 @@ fn main() {
         iocs.push(val);
     }
 
+    let alphabet_string: Vec<String> = "abcdefghijklmnopqrstuvwxyz"
+        .chars()
+        .map(|ch| ch.to_string())
+        .collect();
+    let alphabet: Vec<&String> = alphabet_string.iter().collect();
+
     let crypt = processed_crypts[0].clone();
 
-    //println!("{:?}", crypt);
+    println!("{crypt}");
 
-    //let c = monoalphabetic::substitution_cipher(
-    //    "tuvwxyzabcdefghijklmnopqrs"
-    //        .to_lowercase()
-    //        .chars()
-    //        .collect(),
-    //    &crypt,
-    //);
+    println!(
+        "\n\nPERFORMING MONOALPHABETIC DECIPHERMENT USING STOCHASTIC HILL CLIMBING (THIS MAY TAKE A WHILE).\n"
+    );
 
-    //println!("{}", c);
-
-    //println!("{:?}", c);
-
-    //println!("{:?}", expected.len());
-    //println!("{:?}", diagnostics::n_gram_fitness(&crypt, &expected[0], 4));
-
-    monoalphabetic::stochastic_hill_climbing(
+    monoalphabetic::crack_monoalphabetic(
         &crypt,
+        depth_limit_hill_climb,
+        attempts_hill_climb,
+        epsilon_hill_climb,
+        tetragram_threshhhold,
         &expected[0],
-        3_000,
-        5,
+        alphabet.clone(),
         &decrypt_dir.join("monoalphabetic"),
     );
 
-    //data_prep::prepare_all_data().expect("Don't error :(");
-    //println!("{:?}", diagnostics::coset_IoC(&processed_crypts[0], 1, 2));
-    //for crypt in processed_crypts {
-    //    let (raw_fitness, n) = diagnostics::n_gram_fitness(&crypt, &expected[0], 4);
-    //    println!("{}", raw_fitness / (n as f64));
-    //    println!("{}", diagnostics::IoC(&crypt, 2));
-    //}
-    //for crypt in processed_crypts {
-    //    println!("\nCRYPT STARTED");
-    //    let mut vals: Vec<f64> = Vec::new();
-    //    let desired = iocs[0];
-    //    for n in 1..17 {
-    //        let val = (diagnostics::coset_IoC(&crypt, 1, n) - desired).abs();
-    //        vals.push(val);
-    //        println!("{}: {}", n, val)
-    //    }
-    //    let avg = vals.iter().sum::<f64>() as f64 / vals.len() as f64;
-    //    let mut good_n = 0;
-    //    let mut searching = true;
-    //    for (i, val) in vals.iter().enumerate() {
-    //        if val < &(ioc_threshhold * avg) && searching {
-    //            searching = false;
-    //            good_n = i + 1;
-    //        }
-    //    }
-    //    if good_n == 0 {
-    //        let mut best = 100000000.0;
-    //        for (i, val) in vals.iter().enumerate() {
-    //            if val < &best {
-    //                best = val.clone();
-    //                good_n = i + 1;
-    //            }
-    //        }
-    //    }
-    //    println!(
-    //        "Smallest acceptable IoC has value  with n of {}",
-    //        //diagnostics::coset_IoC(&crypt, 1, good_n),
-    //        good_n
-    //    )
-    //}
+    println!(
+        "\n\nPERFORMING POLYALPHABETIC PERIOD CIPHER DECIPHERMENT USING IoC FOLLOWED BY STOCHASTIC HILL CLIMBING (THIS MAY TAKE A WHILE).\n"
+    );
 
+    periodic::crack_periodic(
+        &crypt,
+        &alphabet,
+        &iocs,
+        ioc_threshhold,
+        17,
+        &expected[0],
+        epsilon_hill_climb,
+        &decrypt_dir.join("periodic"),
+    );
+
+    // ---
+    //let raw_keys = [
+    //    "qwertyuiopasdfghjklzxcvbnm",
+    //    "zxcvbnmasdfghjklqwertyuiop",
+    //    "mnbvcxzlkjhgfdsapoiuytrewq",
+    //    "phqgiumeaylnofdxjkrcvstzwb",
+    //];
+    //let owned: Vec<Vec<String>> = raw_keys
+    //    .iter()
+    //    .map(|key| key.chars().map(|c| c.to_string()).collect())
+    //    .collect();
+    //let key_refs: Vec<Vec<&String>> = owned.iter().map(|row| row.iter().collect()).collect();
+
+    //let c = periodic::general_periodic(&crypt, &key_refs, &alphabet);
+
+    //println!("{c}");
+    //data_prep::prepare_all_data().expect("Don't error :(");
+    // ---
     println!("ENDED DECRYPTOR");
+    while 1 == 1 {}
 }
